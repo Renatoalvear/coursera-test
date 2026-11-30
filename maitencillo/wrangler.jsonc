@@ -4,5 +4,5 @@
   "compatibility_date": "2026-11-01",
   "build": { "command": "node build.mjs" },
   "assets": { "directory": "./public" },
-  "d1_databases": [{ "binding": "DB", "database_name": "casa-maitencillo", "database_id": "PENDIENTE" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "casa-maitencillo", "database_id": "3d0a1e62-5bb6-410d-b5cb-b49ff0078056" }]
 }
