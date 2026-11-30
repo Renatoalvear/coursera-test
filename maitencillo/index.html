@@ -6,7 +6,7 @@
 :root{
   --bg:#f2f6f7; --surface:#ffffff; --ink:#12303b; --muted:#587079; --line:#d3dfe3;
   --fam:#0f7c82; --fam-ink:#ffffff; --fam-soft:#dcf0f0;
-  --arr:#f0a424; --arr-ink:#3a2600; --arr-soft:#fdefd2;
+  --arr:#c4472f; --arr-ink:#ffffff; --arr-soft:#fbe5df;
   --sel:#12303b; --sel-ink:#ffffff; --band:#e2ebee; --danger:#b3261e;
   --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
   --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -14,12 +14,12 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0d1b21; --surface:#15272f; --ink:#e8f1f3; --muted:#94abb4; --line:#2a424b;
   --fam:#43b8bb; --fam-ink:#04282a; --fam-soft:#163c3f;
-  --arr:#f2b648; --arr-ink:#332100; --arr-soft:#40321a;
+  --arr:#ff9c88; --arr-ink:#3d1008; --arr-soft:#4a231c;
   --sel:#e8f1f3; --sel-ink:#0d1b21; --band:#223841; --danger:#ff8a80; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0d1b21; --surface:#15272f; --ink:#e8f1f3; --muted:#94abb4; --line:#2a424b;
   --fam:#43b8bb; --fam-ink:#04282a; --fam-soft:#163c3f;
-  --arr:#f2b648; --arr-ink:#332100; --arr-soft:#40321a;
+  --arr:#ff9c88; --arr-ink:#3d1008; --arr-soft:#4a231c;
   --sel:#e8f1f3; --sel-ink:#0d1b21; --band:#223841; --danger:#ff8a80; color-scheme:dark}
 
 *{box-sizing:border-box}
@@ -40,7 +40,7 @@ h2{font-family:var(--display);font-size:22px;margin:0;font-weight:700}
 .dot{width:26px;height:14px;border-radius:7px;display:inline-block}
 .dot.fam{background:var(--fam)} .dot.arr{background:var(--arr)}
 
-.note{background:var(--arr-soft);border-radius:12px;padding:10px 14px;font-size:15px}
+.note{background:var(--band);border-radius:12px;padding:10px 14px;font-size:15px}
 
 /* fechas elegidas */
 .pick{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
@@ -66,21 +66,19 @@ h2{font-family:var(--display);font-size:22px;margin:0;font-weight:700}
 .month h3{font-family:var(--display);font-size:21px;text-align:center;margin:0 0 8px;text-transform:capitalize;font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:4px}
 .dow{text-align:center;font-size:13px;font-weight:600;color:var(--muted);padding-bottom:4px}
-.day{position:relative;height:68px;border:0;background:none;padding:0;overflow:visible;font-variant-numeric:tabular-nums}
-.day .num{position:absolute;top:3px;left:50%;transform:translateX(-50%);width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:600;z-index:1}
+.day{position:relative;height:54px;border:0;background:none;padding:0;overflow:visible;font-variant-numeric:tabular-nums}
+.day .num{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:600;z-index:1}
 .day:hover .num{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .day.past .num{color:var(--muted);font-weight:400}
 .day.today .num{box-shadow:inset 0 0 0 2px var(--fam)}
-.day.s-mid::before,.day.s-start.has-end::before,.day.s-end::before{content:"";position:absolute;top:3px;height:38px;left:0;right:0;background:var(--band)}
+.day.s-mid::before,.day.s-start.has-end::before,.day.s-end::before{content:"";position:absolute;top:50%;height:42px;margin-top:-21px;left:0;right:0;background:var(--band)}
 .day.s-start.has-end::before{left:50%} .day.s-end::before{right:50%}
 .day.s-start .num,.day.s-end .num{background:var(--sel);color:var(--sel-ink);box-shadow:none}
-.seg{position:absolute;bottom:3px;height:22px;width:50%}
-.seg.l{left:0} .seg.r{left:50%}
-.seg.fam{background:var(--fam)} .seg.arr{background:var(--arr)}
-.seg.l.cap{border-radius:0 11px 11px 0;width:calc(50% - 2px)}
-.seg.r.cap{border-radius:11px 0 0 11px;left:calc(50% + 2px);width:calc(50% - 2px)}
-.lbl{position:absolute;bottom:3px;height:22px;line-height:22px;z-index:2;pointer-events:none;text-align:left;padding-left:9px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lbl.fam{color:var(--fam-ink)} .lbl.arr{color:var(--arr-ink)}
+.bd{position:absolute;top:50%;height:42px;margin-top:-21px;width:50%}
+.bd.l{left:0} .bd.r{left:50%}
+.bd.fam{background:var(--fam-soft)} .bd.arr{background:var(--arr-soft)}
+.day.fam:not(.s-start):not(.s-end) .num{background:var(--fam-soft);color:var(--fam);font-weight:700}
+.day.arr:not(.s-start):not(.s-end) .num{background:var(--arr-soft);color:var(--arr);font-weight:700}
 
 /* resumen */
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -130,7 +128,7 @@ details summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--muted)}
 .stepper{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .stepper div{display:flex;align-items:center;gap:14px}
 .stepper output{font-size:22px;font-weight:700;min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}
-.calc{background:var(--arr-soft);border-radius:12px;padding:12px 14px;font-weight:600}
+.calc{background:var(--band);border-radius:12px;padding:12px 14px;font-weight:600}
 .check{display:flex;align-items:center;gap:10px;font-weight:600}
 .check input{width:24px;height:24px;accent-color:var(--fam)}
 .err{color:var(--danger);font-weight:700}
@@ -245,7 +243,7 @@ function monthHTML(y,m,map,cls){
   const first = new Date(Date.UTC(y,m,1)), dim = new Date(Date.UTC(y,m+1,0)).getUTCDate();
   const lead = (first.getUTCDay()+6)%7;
   let h = `<div class="month ${cls}"><h3>${MES[m]} ${y}</h3><div class="grid">` +
-    ['L','M','M','J','V','S','D'].map(x => `<div class="dow">${x}</div>`).join('') + '<div></div>'.repeat(lead);
+    ['L','Ma','Mi','J','V','S','D'].map(x => `<div class="dow">${x}</div>`).join('') + '<div></div>'.repeat(lead);
   for(let day=1; day<=dim; day++){
     const d = iso(y,m,day), col = (lead+day-1)%7;
     const L = map.get(addD(d,-1)), R = map.get(d);
@@ -255,16 +253,11 @@ function monthHTML(y,m,map,cls){
     else if(sel.end === d) c.push('s-end');
     else if(sel.start && sel.end && d > sel.start && d < sel.end) c.push('s-mid');
     let inner = `<span class="num">${day}</span>`;
-    if(L) inner += `<i class="seg l ${L.tipo==='arriendo'?'arr':'fam'}${L.hasta===d?' cap':''}"></i>`;
-    if(R) inner += `<i class="seg r ${R.tipo==='arriendo'?'arr':'fam'}${R.desde===d?' cap':''}"></i>`;
-    if(R && (R.desde===d || col===0 || day===1)){
-      const off = R.desde===d ? .5 : 0;
-      const rowEnd = Math.min(dim, day + (6-col));
-      const endIso = iso(y,m,rowEnd) < R.hasta ? iso(y,m,rowEnd) : R.hasta;
-      const span = nightsOf(d,endIso) + (endIso===R.hasta ? .5 : 1) - off;
-      if(span >= 1) inner += `<span class="lbl ${R.tipo==='arriendo'?'arr':'fam'}" style="left:${off*100}%;width:calc(${span*100}% - 6px)">${esc(R.nombre)}</span>`;
-    }
-    const who = R ? `, ocupado por ${R.nombre}` : ', libre';
+    const own = R || L, tp = x => x.tipo==='arriendo' ? 'arr' : 'fam';
+    if(own) c.push(tp(own));
+    if(L) inner += `<i class="bd l ${tp(L)}"></i>`;
+    if(R) inner += `<i class="bd r ${tp(R)}"></i>`;
+    const who = own ? `, ${own.nombre}` : ', libre';
     h += `<button type="button" class="${c.join(' ')}" data-d="${d}" aria-label="${esc(fmtLong(d)+who)}">${inner}</button>`;
   }
   return h + '</div></div>';
