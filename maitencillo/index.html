@@ -44,7 +44,7 @@ h2{font-family:var(--display);font-size:22px;margin:0;font-weight:700}
 
 /* fechas elegidas */
 .pick{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.pick-dates{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--ink);border-radius:12px;flex:1 1 280px;min-width:0}
+.pick-dates{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--ink);border-radius:12px;flex:1 1 280px;min-width:0;overflow:hidden}
 .pick-dates div{padding:8px 14px;min-width:0}
 .pick-dates div+div{border-left:1.5px solid var(--ink)}
 .pick-dates .on{background:var(--band)}
@@ -123,6 +123,9 @@ details summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--muted)}
 .field em{font-style:normal;font-weight:500;color:var(--muted)}
 .field input,.field textarea{border:1.5px solid var(--line);border-radius:12px;padding:13px 14px;background:var(--surface);font-size:18px;width:100%;min-width:0}
 .field input:focus,.field textarea:focus{border-color:var(--ink);outline:none}
+.field input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-height:56px;max-width:100%;padding-inline:10px}
+.field input[type=date]::-webkit-date-and-time-value{text-align:left}
+.two>*{min-width:0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stepper{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .stepper div{display:flex;align-items:center;gap:14px}
