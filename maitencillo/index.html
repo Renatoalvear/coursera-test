@@ -233,6 +233,25 @@ function dbStore(db){
   };
 }
 
+function apiStore(){
+  const set = rows => { reservas = rows.filter(isValid); loaded = true; render(); };
+  const call = async (path, opt) => {
+    const r = await fetch('/api/reservas' + path, opt), j = await r.json();
+    if(!r.ok){ const e = new Error('api'); e.userMsg = j.error; throw e; }
+    return j;
+  };
+  const refresh = () => call('').then(set).catch(() => { if(!loaded){ loadMsg = 'No se pudieron cargar las reservas. Revisa tu conexión.'; render(); } });
+  return {
+    start(){
+      refresh();
+      setInterval(() => { if(!document.hidden && $('#overlay').hidden && !sel.start) refresh(); }, 30000);
+      document.addEventListener('visibilitychange', () => { if(!document.hidden) refresh(); });
+    },
+    save: b => call('/' + b.id, { method:'PUT', headers:{ 'content-type':'application/json' }, body: JSON.stringify(b) }).then(set),
+    remove: id => call('/' + id, { method:'DELETE' }).then(set)
+  };
+}
+
 /* ---------- calendario ---------- */
 function nightMap(){
   const map = new Map();
@@ -403,7 +422,7 @@ async function saveForm(){
     pagado: a && $('#fPagado').checked, notas: $('#fNotas').value.trim(), creado: draft.creado || new Date().toISOString() };
   $('#fSave').disabled = true;
   try { await store.save(b); const [y,m] = b.desde.split('-').map(Number); view = { y, m:m-1 }; closeSheet(); toast('Reserva guardada'); }
-  catch(e){ $('#fSave').disabled = false; err('No se pudo guardar. Inténtalo de nuevo.'); }
+  catch(e){ $('#fSave').disabled = false; err(e.userMsg || 'No se pudo guardar. Inténtalo de nuevo.'); }
 }
 
 let toastT;
@@ -440,8 +459,10 @@ render();
 (async () => {
   let db = null;
   try { db = await window.claude?.use?.('db'); } catch(e){}
-  store = db ? dbStore(db) : localStore();
-  $('#localNote').hidden = !!db;
+  let api = false;
+  if(!db) try { const r = await fetch('/api/reservas', { method:'HEAD' }); api = r.status === 405; } catch(e){}
+  store = db ? dbStore(db) : api ? apiStore() : localStore();
+  $('#localNote').hidden = !!db || api;
   store.start();
 })();
 </script>

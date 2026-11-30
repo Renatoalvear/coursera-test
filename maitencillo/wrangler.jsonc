@@ -1,0 +1,8 @@
+{
+  "name": "casa-maitencillo",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "build": { "command": "node build.mjs" },
+  "assets": { "directory": "./public" },
+  "d1_databases": [{ "binding": "DB", "database_name": "casa-maitencillo", "database_id": "PENDIENTE" }]
+}
