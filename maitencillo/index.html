@@ -81,11 +81,14 @@ h2{font-family:var(--display);font-size:22px;margin:0;font-weight:700}
 .day.arr:not(.s-start):not(.s-end) .num{background:var(--arr-soft);color:var(--arr);font-weight:700}
 
 /* resumen */
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
 .stat small{display:block;color:var(--muted);font-size:13px;font-weight:600}
 .stat b{font-family:var(--display);font-size:clamp(19px,4.6vw,26px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-@media (max-width:520px){.stats{grid-template-columns:1fr 1fr}.stat.wide{grid-column:1/-1}}
+@media (max-width:700px){.stats{grid-template-columns:1fr 1fr}}
+.stat.cobrado b{color:var(--fam)} .stat.falta b{color:var(--arr)}
+.pay{display:table;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;white-space:nowrap;margin-top:6px}
+.pay.ok{background:var(--fam-soft);color:var(--fam)} .pay.debe{background:var(--arr-soft);color:var(--arr)}
 
 /* lista */
 .list{display:flex;flex-direction:column;gap:10px}
@@ -199,6 +202,8 @@ const fmtLong = s => { const x = new Date(toT(s)); return `${DIA[x.getUTCDay()]}
 const money = n => '$' + Math.round(n||0).toLocaleString('es-CL');
 const digits = v => Number(String(v).replace(/\D/g,'')) || 0;
 const plural = (n,a,b) => `${n} ${n===1?a:b}`;
+// Cobrado = todo si ya pagó el resto; si no, solo el abono. Por cobrar = lo que falta del total.
+const cobros = b => { const total = b.total||0, abono = Math.min(b.abono||0,total), cobrado = b.pagado ? total : abono; return { total, abono, cobrado, falta: total-cobrado }; };
 const now = new Date(); const TODAY = iso(now.getFullYear(),now.getMonth(),now.getDate());
 const isValid = b => b && /^\d{4}-\d\d-\d\d$/.test(b.desde||'') && /^\d{4}-\d\d-\d\d$/.test(b.hasta||'') && b.hasta > b.desde;
 
@@ -316,7 +321,8 @@ function render(){
   $('#stats').innerHTML =
     `<div class="stat"><small>Familia en ${yr}</small><b>${plural(nf,'noche','noches')}</b></div>` +
     `<div class="stat"><small>Arriendo en ${yr}</small><b>${plural(na,'noche','noches')}</b></div>` +
-    `<div class="stat wide"><small>Cobrado por arriendos en ${yr}</small><b>${money(arr.reduce((s,b) => s+(b.total||0),0))}</b></div>`;
+    `<div class="stat cobrado"><small>Cobrado en ${yr}</small><b>${money(arr.reduce((s,b) => s+cobros(b).cobrado,0))}</b></div>` +
+    `<div class="stat falta"><small>Falta por cobrar</small><b>${money(arr.reduce((s,b) => s+cobros(b).falta,0))}</b></div>`;
 
   // listas
   const sorted = [...reservas].sort((a,b) => a.desde.localeCompare(b.desde));
@@ -332,9 +338,10 @@ function rowHTML(b){
   const bits = [plural(n,'noche','noches')];
   if(b.personas) bits.push(plural(b.personas,'persona','personas'));
   if(arr && b.total) bits.push(money(b.total));
+  const c = cobros(b), pay = arr && b.total ? (c.falta ? `<span class="pay debe">Falta ${money(c.falta)}</span>` : '<span class="pay ok">Pagado</span>') : '';
   return `<button type="button" class="res" data-id="${esc(b.id)}">
     <span class="when">${fmtShort(b.desde)}<small>al ${fmtShort(b.hasta)}</small></span>
-    <span class="who"><b>${esc(b.nombre)}</b><span>${esc(bits.join(' · '))}</span></span>
+    <span class="who"><b>${esc(b.nombre)}</b><span>${esc(bits.join(' · '))}${pay}</span></span>
     <span class="tag ${arr?'arr':'fam'}">${arr?'Arriendo':'Familia'}</span></button>`;
 }
 
@@ -362,7 +369,10 @@ function openDetail(b){
     <dt>Noches</dt><dd>${n}</dd><dt>Personas</dt><dd>${esc(b.personas || '—')}</dd>`;
   if(arr){
     const base = Math.max(0,(b.total||0)-(b.aseo||0));
-    rows += `<dt>Total cobrado</dt><dd>${money(b.total)}${b.pagado?' · pagado':' · falta pagar'}</dd>`;
+    const c = cobros(b);
+    rows += `<dt>Total del arriendo</dt><dd>${money(b.total)}</dd>`;
+    if(c.abono) rows += `<dt>Abono</dt><dd>${money(c.abono)}</dd>`;
+    rows += `<dt>Estado</dt><dd>${c.falta ? `Falta pagar ${money(c.falta)}` : 'Pagado completo'}</dd>`;
     if(b.aseo) rows += `<dt>Aseo</dt><dd>${money(b.aseo)}</dd>`;
     if(b.total) rows += `<dt>Por noche</dt><dd>${money(base/n)}</dd>`;
     if(b.por) rows += `<dt>Lo consiguió</dt><dd>${esc(b.por)}</dd>`;
@@ -377,7 +387,7 @@ function openDetail(b){
 }
 
 function openForm(b){
-  draft = { id:null, tipo:'familia', nombre:'', personas:2, total:0, aseo:0, por:'', pagado:false, notas:'', ...b };
+  draft = { id:null, tipo:'familia', nombre:'', personas:2, total:0, aseo:0, abono:0, por:'', pagado:false, notas:'', ...b };
   const a = draft.tipo==='arriendo';
   openSheet(`<div class="sheet-top"><div><h2 id="sheetTitle">${draft.id?'Cambiar reserva':'Nueva reserva'}</h2><p id="fResumen"></p></div>
       <button class="round" type="button" data-act="close" aria-label="Cerrar">×</button></div>
@@ -395,12 +405,13 @@ function openForm(b){
     </div>
     <div id="fMoney" style="display:flex;flex-direction:column;gap:16px">
       <div class="two">
-        <label class="field"><span>Total cobrado</span><input id="fTotal" type="text" inputmode="numeric" placeholder="$390.000" value="${draft.total?money(draft.total):''}"></label>
+        <label class="field"><span>Total del arriendo</span><input id="fTotal" type="text" inputmode="numeric" placeholder="$390.000" value="${draft.total?money(draft.total):''}"></label>
         <label class="field"><span>Aseo <em>(incluido)</em></span><input id="fAseo" type="text" inputmode="numeric" placeholder="$0" value="${draft.aseo?money(draft.aseo):''}"></label>
       </div>
+      <label class="field"><span>Abono recibido <em>(se descuenta del total)</em></span><input id="fAbono" type="text" inputmode="numeric" placeholder="$0" value="${draft.abono?money(draft.abono):''}"></label>
       <div class="calc" id="fCalc"></div>
       <label class="field"><span>¿Quién consiguió el arriendo? <em>(opcional)</em></span><input id="fPor" type="text" maxlength="40" autocomplete="off" value="${esc(draft.por)}"></label>
-      <label class="check"><input id="fPagado" type="checkbox" ${draft.pagado?'checked':''}>Ya pagó</label>
+      <label class="check"><input id="fPagado" type="checkbox" ${draft.pagado?'checked':''}>Ya pagó todo lo que faltaba</label>
     </div>
     <label class="field"><span>Notas <em>(opcional)</em></span><textarea id="fNotas" rows="2" maxlength="400">${esc(draft.notas)}</textarea></label>
     <div class="err" id="fErr" hidden></div>
@@ -411,14 +422,16 @@ function syncForm(){
   if(!draft) return;
   draft.tipo = $('#fArr').checked ? 'arriendo' : 'familia';
   draft.desde = $('#fDesde').value; draft.hasta = $('#fHasta').value;
-  draft.total = digits($('#fTotal').value); draft.aseo = digits($('#fAseo').value);
+  draft.total = digits($('#fTotal').value); draft.aseo = digits($('#fAseo').value); draft.abono = digits($('#fAbono').value);
   const a = draft.tipo==='arriendo', ok = draft.desde && draft.hasta && draft.hasta > draft.desde;
   const n = ok ? nightsOf(draft.desde,draft.hasta) : 0;
   $('#fNombreLbl').textContent = a ? 'Nombre de quien arrienda' : '¿Quién de la familia va?';
   $('#fMoney').hidden = !a; $('#fMoney').style.display = a ? 'flex' : 'none';
   $('#fResumen').textContent = ok ? `${fmtShort(draft.desde)} al ${fmtShort(draft.hasta)} · ${plural(n,'noche','noches')}` : 'Revisa las fechas';
-  $('#fCalc').textContent = !draft.total ? 'Escribe el monto completo, por ejemplo 390.000.'
-    : !ok ? '' : `${plural(n,'noche','noches')} · sale a ${money(Math.max(0,draft.total-draft.aseo)/n)} por noche` + (draft.aseo ? ` + ${money(draft.aseo)} de aseo` : '');
+  const pagoTodo = $('#fPagado').checked, falta = Math.max(0, draft.total - draft.abono);
+  $('#fCalc').textContent = !draft.total ? 'Escribe el total del arriendo, por ejemplo 390.000.'
+    : (pagoTodo || !falta ? 'Pagado completo.' : `Falta pagar ${money(falta)}` + (draft.abono ? ` (total ${money(draft.total)} menos abono ${money(draft.abono)}).` : '.'))
+      + (ok ? ` ${plural(n,'noche','noches')}, sale a ${money(Math.max(0,draft.total-draft.aseo)/n)} por noche` + (draft.aseo ? ` + ${money(draft.aseo)} de aseo.` : '.') : '');
 }
 async function saveForm(){
   syncForm();
@@ -429,9 +442,10 @@ async function saveForm(){
   const c = clashWith(draft.desde,draft.hasta,draft.id);
   if(c) return err(`Esas fechas se cruzan con la reserva de ${c.nombre} (${fmtShort(c.desde)} al ${fmtShort(c.hasta)}).`);
   const a = draft.tipo==='arriendo';
+  if(a && draft.abono > draft.total) return err('El abono no puede ser mayor que el total.');
   const b = { id: draft.id || 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
     tipo: draft.tipo, nombre, personas: draft.personas, desde: draft.desde, hasta: draft.hasta,
-    total: a ? draft.total : 0, aseo: a ? draft.aseo : 0, por: a ? $('#fPor').value.trim() : '',
+    total: a ? draft.total : 0, aseo: a ? draft.aseo : 0, abono: a ? draft.abono : 0, por: a ? $('#fPor').value.trim() : '',
     pagado: a && $('#fPagado').checked, notas: $('#fNotas').value.trim(), creado: draft.creado || new Date().toISOString() };
   $('#fSave').disabled = true;
   try { await store.save(b); const [y,m] = b.desde.split('-').map(Number); view = { y, m:m-1 }; closeSheet(); toast('Reserva guardada'); }
@@ -452,7 +466,7 @@ $('#goToday').addEventListener('click', () => { view = { y:now.getFullYear(), m:
 $('#overlay').addEventListener('click', e => { if(e.target.id==='overlay') closeSheet(); });
 document.addEventListener('keydown', e => { if(e.key==='Escape' && !$('#overlay').hidden) closeSheet(); });
 $('#sheet').addEventListener('input', e => {
-  if(e.target.id==='fTotal' || e.target.id==='fAseo'){ const n = digits(e.target.value); e.target.value = n ? money(n) : ''; }
+  if(e.target.id==='fTotal' || e.target.id==='fAseo' || e.target.id==='fAbono'){ const n = digits(e.target.value); e.target.value = n ? money(n) : ''; }
   syncForm();
 });
 $('#sheet').addEventListener('click', async e => {

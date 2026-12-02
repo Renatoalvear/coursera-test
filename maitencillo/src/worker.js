@@ -23,12 +23,13 @@ function limpiar(b) {
     nombre: texto(b.nombre, 60),
     personas: Math.max(1, Math.min(30, Math.round(Number(b.personas) || 1))),
     desde: texto(b.desde, 10), hasta: texto(b.hasta, 10),
-    total: monto(b.total), aseo: monto(b.aseo),
+    total: monto(b.total), aseo: monto(b.aseo), abono: monto(b.abono),
     por: texto(b.por, 40), pagado: b.pagado === true, notas: texto(b.notas, 400),
     creado: texto(b.creado, 30) || new Date().toISOString(),
   };
   if (!r.nombre || !FECHA.test(r.desde) || !FECHA.test(r.hasta) || r.hasta <= r.desde) return null;
-  if (r.tipo !== 'arriendo') { r.total = 0; r.aseo = 0; r.por = ''; r.pagado = false; }
+  if (r.tipo !== 'arriendo') { r.total = 0; r.aseo = 0; r.abono = 0; r.por = ''; r.pagado = false; }
+  r.abono = Math.min(r.abono, r.total);
   return r;
 }
 
