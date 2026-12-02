@@ -240,10 +240,23 @@ function apiStore(){
     if(!r.ok){ const e = new Error('api'); e.userMsg = j.error; throw e; }
     return j;
   };
-  const refresh = () => call('').then(set).catch(() => { if(!loaded){ loadMsg = 'No se pudieron cargar las reservas. Revisa tu conexión.'; render(); } });
+  const refresh = () => call('').then(set).catch(() => { if(!loaded){ loadMsg = 'No se pudieron cargar las reservas. Revisa tu conexión y vuelve a abrir la página.'; render(); } });
+  // Reservas que quedaron guardadas solo en este aparato (versión anterior): se suben al calendario compartido.
+  const subirGuardadasAqui = async () => {
+    const KEY = 'maitencillo-reservas'; let rows = [];
+    try { rows = JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ return; }
+    if(!loaded || !rows.length) return;
+    const quedan = []; let subidas = 0;
+    for(const b of rows.filter(isValid)){
+      try { set(await call('/' + b.id, { method:'PUT', headers:{ 'content-type':'application/json' }, body: JSON.stringify(b) })); subidas++; }
+      catch(e){ if(!e.userMsg) quedan.push(b); }
+    }
+    try { quedan.length ? localStorage.setItem(KEY, JSON.stringify(quedan)) : localStorage.removeItem(KEY); } catch(e){}
+    if(subidas) toast(subidas === 1 ? 'Se subió 1 reserva que estaba guardada solo en este aparato.' : `Se subieron ${subidas} reservas que estaban guardadas solo en este aparato.`);
+  };
   return {
     start(){
-      refresh();
+      refresh().then(subirGuardadasAqui);
       setInterval(() => { if(!document.hidden && $('#overlay').hidden && !sel.start) refresh(); }, 30000);
       document.addEventListener('visibilitychange', () => { if(!document.hidden) refresh(); });
     },
@@ -459,8 +472,7 @@ render();
 (async () => {
   let db = null;
   try { db = await window.claude?.use?.('db'); } catch(e){}
-  let api = false;
-  if(!db) try { const r = await fetch('/api/reservas', { method:'HEAD' }); api = r.status === 405; } catch(e){}
+  const api = !db && window.MAITENCILLO_API === true;
   store = db ? dbStore(db) : api ? apiStore() : localStore();
   $('#localNote').hidden = !!db || api;
   store.start();

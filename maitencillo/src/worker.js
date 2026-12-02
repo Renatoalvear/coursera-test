@@ -8,7 +8,9 @@ const monto = v => Math.max(0, Math.min(1e9, Math.round(Number(v) || 0)));
 
 let lista;
 async function leer(db) {
-  lista ??= db.exec('CREATE TABLE IF NOT EXISTS reservas (id TEXT PRIMARY KEY, data TEXT NOT NULL)');
+  // Si la creación falla una vez, se reintenta en el siguiente pedido en vez de quedar fallando para siempre.
+  lista ??= db.exec('CREATE TABLE IF NOT EXISTS reservas (id TEXT PRIMARY KEY, data TEXT NOT NULL)')
+    .catch(e => { lista = undefined; throw e; });
   await lista;
   const { results } = await db.prepare('SELECT id, data FROM reservas').all();
   return results.map(r => ({ ...JSON.parse(r.data), id: r.id }));
