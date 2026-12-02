@@ -105,9 +105,9 @@ h2{font-family:var(--display);font-size:22px;margin:0;font-weight:700}
 details summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--muted)}
 
 /* hoja */
-.overlay{position:fixed;inset:0;background:rgba(8,22,28,.55);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.overlay{position:fixed;inset:0;background:rgba(8,22,28,.55);display:flex;align-items:flex-end;justify-content:center;z-index:50;overscroll-behavior:contain;touch-action:none}
 @media (min-width:640px){.overlay{align-items:center;padding:24px}}
-.sheet{background:var(--surface);width:100%;max-width:520px;max-height:92%;overflow-y:auto;border-radius:22px 22px 0 0;
+.sheet{background:var(--surface);width:100%;max-width:520px;max-height:92%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;border-radius:22px 22px 0 0;
   padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px}
 @media (min-width:640px){.sheet{border-radius:22px}}
 .sheet-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -360,8 +360,22 @@ function clickDay(d){
 
 /* ---------- hojas ---------- */
 let draft = null;
-function openSheet(html){ $('#sheet').innerHTML = html; $('#overlay').hidden = false; $('#sheet').scrollTop = 0; }
-function closeSheet(){ $('#overlay').hidden = true; draft = null; sel = { start:null, end:null }; render(); }
+// Mientras hay una ventana abierta, la página de atrás queda quieta (también en iPhone) y vuelve a su lugar al cerrar.
+let lockY = null;
+function lockPage(){
+  if(lockY !== null) return;
+  lockY = window.scrollY || document.documentElement.scrollTop || 0;
+  const b = document.body.style;
+  b.position = 'fixed'; b.top = `-${lockY}px`; b.left = '0'; b.right = '0'; b.width = '100%';
+}
+function unlockPage(){
+  if(lockY === null) return;
+  const b = document.body.style, y = lockY; lockY = null;
+  b.position = b.top = b.left = b.right = b.width = '';
+  window.scrollTo(0, y);
+}
+function openSheet(html){ lockPage(); $('#sheet').innerHTML = html; $('#overlay').hidden = false; $('#sheet').scrollTop = 0; }
+function closeSheet(){ $('#overlay').hidden = true; unlockPage(); draft = null; sel = { start:null, end:null }; render(); }
 
 function openDetail(b){
   const n = nightsOf(b.desde,b.hasta), arr = b.tipo==='arriendo';
