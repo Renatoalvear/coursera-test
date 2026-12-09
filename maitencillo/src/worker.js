@@ -23,14 +23,21 @@ function limpiar(b) {
     nombre: texto(b.nombre, 60),
     personas: Math.max(1, Math.min(30, Math.round(Number(b.personas) || 1))),
     desde: texto(b.desde, 10), hasta: texto(b.hasta, 10),
-    total: monto(b.total), aseo: monto(b.aseo), abono: monto(b.abono), noche: monto(b.noche),
+    total: monto(b.total), aseo: monto(b.aseo), abono: monto(b.abono), noche: monto(b.noche), aporte: monto(b.aporte),
     por: texto(b.por, 40), pagado: b.pagado === true, notas: texto(b.notas, 400),
     creado: texto(b.creado, 30) || new Date().toISOString(),
   };
   if (!r.nombre || !FECHA.test(r.desde) || !FECHA.test(r.hasta) || r.hasta <= r.desde) return null;
-  if (r.tipo !== 'arriendo') { r.total = 0; r.noche = 0; r.aseo = 0; r.abono = 0; r.por = ''; r.pagado = false; }
-  else if (r.noche > 0) r.total = Math.round((Date.parse(r.hasta) - Date.parse(r.desde)) / 864e5) * r.noche + r.aseo;
+  if (r.tipo === 'arriendo') {
+    r.aporte = 0;
+    if (r.noche > 0) r.total = Math.round((Date.parse(r.hasta) - Date.parse(r.desde)) / 864e5) * r.noche + r.aseo;
+  } else {
+    // Familia: un aporte por estadía más el aseo (ambos editables).
+    r.noche = 0; r.por = '';
+    r.total = r.aporte + r.aseo;
+  }
   r.abono = Math.min(r.abono, r.total);
+  if (r.total === 0) { r.abono = 0; r.pagado = false; }
   return r;
 }
 
@@ -49,6 +56,17 @@ export default {
         if (choque) return json({ error: `Esas fechas se cruzan con la reserva de ${choque.nombre}.` }, 409);
         await env.DB.prepare('INSERT INTO reservas (id, data) VALUES (?1, ?2) ON CONFLICT(id) DO UPDATE SET data = ?2')
           .bind(id, JSON.stringify(r)).run();
+        return json(await leer(env.DB));
+      }
+      if (req.method === 'PATCH' && id) {
+        // Cambios rápidos de pago (abono y pagado) sin tocar el resto de la reserva.
+        const actual = todas.find(x => x.id === id);
+        if (!actual) return json({ error: 'Esa reserva ya no existe.' }, 404);
+        const p = (await req.json().catch(() => null)) || {};
+        const { id: _omit, ...r } = actual;
+        if ('abono' in p) r.abono = Math.min(monto(p.abono), r.total || 0);
+        if ('pagado' in p) r.pagado = p.pagado === true && (r.total || 0) > 0;
+        await env.DB.prepare('UPDATE reservas SET data = ?2 WHERE id = ?1').bind(id, JSON.stringify(r)).run();
         return json(await leer(env.DB));
       }
       if (req.method === 'DELETE' && id) {

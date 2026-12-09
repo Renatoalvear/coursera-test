@@ -87,19 +87,40 @@ h2{font-family:var(--display);font-size:22px;margin:0;font-weight:700}
 .stat b{font-family:var(--display);font-size:clamp(19px,4.6vw,26px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 @media (max-width:700px){.stats{grid-template-columns:1fr 1fr}}
 .stat.cobrado b{color:var(--fam)} .stat.falta b{color:var(--arr)}
-.pay{display:table;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;white-space:nowrap;margin-top:6px}
+.pay{display:inline-block;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.stat .sub{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--muted);line-height:1.3}
+.grp{font-weight:700;font-size:15px;color:var(--muted);margin:6px 2px 0}
+.chk{flex:0 0 auto;width:46px;height:46px;margin-right:12px;border-radius:50%;border:2px solid var(--line);background:var(--surface);color:var(--muted);font-size:22px;line-height:1;font-weight:700}
+.chk[aria-pressed="true"]{background:var(--fam);border-color:var(--fam);color:var(--fam-ink)}
+.chk:disabled{opacity:.5}
+.paybox{border:1.5px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.paytop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.paytop small{display:block;color:var(--muted);font-size:12px;font-weight:600}
+.paytop b{font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.paytop .f b{color:var(--arr)} .paytop .ok b{color:var(--fam)}
+.bar{height:8px;border-radius:4px;background:var(--band);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--fam)}
+.addabono{display:flex;gap:8px}
+.addabono input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font-size:17px;background:var(--surface)}
+.addabono input:focus{border-color:var(--ink);outline:none}
+.addabono button{border:0;border-radius:12px;padding:0 16px;font-weight:700;font-size:16px;background:var(--sel);color:var(--sel-ink)}
+.paybtn{border:2px solid var(--fam);border-radius:14px;padding:14px;font-weight:700;font-size:18px;background:none;color:var(--fam)}
+.paybtn[aria-pressed="true"]{background:var(--fam);color:var(--fam-ink)}
+.paybox p{margin:0;color:var(--muted);font-weight:600}
 .pay.ok{background:var(--fam-soft);color:var(--fam)} .pay.debe{background:var(--arr-soft);color:var(--arr)}
 
 /* lista */
 .list{display:flex;flex-direction:column;gap:10px}
-.res{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.res{display:flex;align-items:center;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.res-main{flex:1;min-width:0;display:flex;gap:14px;align-items:center;text-align:left;background:none;border:0;padding:14px;border-radius:14px}
 .res:hover{border-color:var(--ink)}
-.res .when{flex:0 0 96px;font-weight:700;line-height:1.25}
+.res .when{flex:0 0 84px;font-weight:700;line-height:1.25}
 .res .when small{display:block;font-weight:500;color:var(--muted);font-size:14px}
 .res .who{flex:1;min-width:0}
 .res .who b{display:block;font-size:18px;overflow-wrap:anywhere}
-.res .who span{color:var(--muted);font-size:15px}
-.tag{display:inline-block;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:700;white-space:nowrap}
+.res .who .meta{display:block;color:var(--muted);font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{display:inline-block;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;white-space:nowrap}
 .tag.fam{background:var(--fam);color:var(--fam-ink)} .tag.arr{background:var(--arr);color:var(--arr-ink)}
 .empty{color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:18px}
 details summary{cursor:pointer;font-weight:600;padding:8px 0;color:var(--muted)}
@@ -174,6 +195,12 @@ dt{color:var(--muted);font-weight:600} dd{margin:0;font-weight:600;overflow-wrap
 
   <section class="stats" id="stats"></section>
 
+  <section class="list" id="pagosWrap" hidden>
+    <h2 id="pagosTit">Pagos</h2>
+    <div class="list" id="pagosPend"></div>
+    <details id="pagosOkWrap" hidden><summary id="pagosOkSum"></summary><div class="list" id="pagosOk"></div></details>
+  </section>
+
   <section class="list">
     <h2>Próximas reservas</h2>
     <div class="list" id="upcoming"><div class="empty">Cargando reservas…</div></div>
@@ -206,6 +233,9 @@ const plural = (n,a,b) => `${n} ${n===1?a:b}`;
 // Valor por noche: el guardado; en reservas antiguas (solo total y aseo) se deduce.
 const precioNoche = b => b.noche || (b.total && b.hasta > b.desde ? Math.round(Math.max(0,b.total-(b.aseo||0))/nightsOf(b.desde,b.hasta)) : 0);
 const cobros = b => { const total = b.total||0, abono = Math.min(b.abono||0,total), cobrado = b.pagado ? total : abono; return { total, abono, cobrado, falta: total-cobrado }; };
+// Lo que paga la familia por una estadía (valores base; se pueden cambiar en cada reserva).
+const FAMILIA = { aporte: 50000, aseo: 25000 };
+const pagada = b => (b.total||0) > 0 && cobros(b).falta === 0;
 const now = new Date(); const TODAY = iso(now.getFullYear(),now.getMonth(),now.getDate());
 const isValid = b => b && /^\d{4}-\d\d-\d\d$/.test(b.desde||'') && /^\d{4}-\d\d-\d\d$/.test(b.hasta||'') && b.hasta > b.desde;
 
@@ -222,7 +252,8 @@ function localStore(){
   const push = () => { try { localStorage.setItem(KEY, JSON.stringify(rows)); } catch(e){} reservas = rows.filter(isValid); loaded = true; render(); };
   return { start: push,
     save: async b => { rows = rows.filter(r => r.id !== b.id).concat(b); push(); },
-    remove: async id => { rows = rows.filter(r => r.id !== id); push(); } };
+    remove: async id => { rows = rows.filter(r => r.id !== id); push(); },
+    patch: async (id, f) => { rows = rows.map(r => r.id === id ? { ...r, ...f } : r); push(); } };
 }
 function dbStore(db){
   const col = db.collection('reservas');
@@ -236,7 +267,8 @@ function dbStore(db){
       }, () => { clearTimeout(t); loadMsg = 'No se pudieron cargar las reservas.'; render(); });
     },
     save: b => { const { id, ...data } = b; return col.doc(id).set(data); },
-    remove: id => col.doc(id).delete()
+    remove: id => col.doc(id).delete(),
+    patch: (id, f) => { const b = reservas.find(x => x.id === id); if(b) Object.assign(b, f); render(); return col.doc(id).update(f); }
   };
 }
 
@@ -268,7 +300,8 @@ function apiStore(){
       document.addEventListener('visibilitychange', () => { if(!document.hidden) refresh(); });
     },
     save: b => call('/' + b.id, { method:'PUT', headers:{ 'content-type':'application/json' }, body: JSON.stringify(b) }).then(set),
-    remove: id => call('/' + id, { method:'DELETE' }).then(set)
+    remove: id => call('/' + id, { method:'DELETE' }).then(set),
+    patch: (id, f) => call('/' + id, { method:'PATCH', headers:{ 'content-type':'application/json' }, body: JSON.stringify(f) }).then(set)
   };
 }
 
@@ -317,14 +350,25 @@ function render(){
 
   // resumen del año
   const yr = String(view.y), inYear = reservas.filter(b => b.desde.startsWith(yr));
-  const nf = inYear.filter(b => b.tipo!=='arriendo').reduce((s,b) => s+nightsOf(b.desde,b.hasta),0);
-  const arr = inYear.filter(b => b.tipo==='arriendo');
-  const na = arr.reduce((s,b) => s+nightsOf(b.desde,b.hasta),0);
+  const noches = list => list.reduce((s,b) => s+nightsOf(b.desde,b.hasta),0);
+  const cobrado = list => list.reduce((s,b) => s+cobros(b).cobrado,0);
+  const arrY = inYear.filter(b => b.tipo==='arriendo'), famY = inYear.filter(b => b.tipo!=='arriendo');
+  const conCobro = inYear.filter(b => (b.total||0) > 0).sort((a,b) => a.desde.localeCompare(b.desde));
+  const pend = conCobro.filter(b => !pagada(b)), okk = conCobro.filter(pagada);
   $('#stats').innerHTML =
-    `<div class="stat"><small>Familia en ${yr}</small><b>${plural(nf,'noche','noches')}</b></div>` +
-    `<div class="stat"><small>Arriendo en ${yr}</small><b>${plural(na,'noche','noches')}</b></div>` +
-    `<div class="stat cobrado"><small>Cobrado en ${yr}</small><b>${money(arr.reduce((s,b) => s+cobros(b).cobrado,0))}</b></div>` +
-    `<div class="stat falta"><small>Falta por cobrar</small><b>${money(arr.reduce((s,b) => s+cobros(b).falta,0))}</b></div>`;
+    `<div class="stat cobrado"><small>Cobrado en ${yr}</small><b>${money(cobrado(inYear))}</b><span class="sub">Arriendos ${money(cobrado(arrY))} · Familia ${money(cobrado(famY))}</span></div>` +
+    `<div class="stat falta"><small>Falta por cobrar</small><b>${money(pend.reduce((s,b) => s+cobros(b).falta,0))}</b><span class="sub">${pend.length ? plural(pend.length,'reserva','reservas') : 'Todo al día'}</span></div>` +
+    `<div class="stat"><small>Noches de familia</small><b>${noches(famY)}</b></div>` +
+    `<div class="stat"><small>Noches de arriendo</small><b>${noches(arrY)}</b></div>`;
+
+  // pagos: quién falta por pagar y quién ya pagó
+  $('#pagosWrap').hidden = !loaded || !conCobro.length;
+  $('#pagosTit').textContent = `Pagos ${yr}`;
+  $('#pagosPend').innerHTML = pend.length ? `<div class="grp">Por cobrar (${pend.length})</div>` + pend.map(rowHTML).join('')
+    : '<div class="empty">Todo al día: no falta cobrar nada.</div>';
+  $('#pagosOkWrap').hidden = !okk.length;
+  $('#pagosOkSum').textContent = `Ya pagaron (${okk.length})`;
+  $('#pagosOk').innerHTML = okk.map(rowHTML).join('');
 
   // listas
   const sorted = [...reservas].sort((a,b) => a.desde.localeCompare(b.desde));
@@ -336,15 +380,30 @@ function render(){
   $('#past').innerHTML = past.map(rowHTML).join('');
 }
 function rowHTML(b){
-  const n = nightsOf(b.desde,b.hasta), arr = b.tipo==='arriendo';
+  const n = nightsOf(b.desde,b.hasta), arr = b.tipo==='arriendo', c = cobros(b), paid = pagada(b);
   const bits = [plural(n,'noche','noches')];
   if(b.personas) bits.push(plural(b.personas,'persona','personas'));
-  if(arr && b.total) bits.push(money(b.total));
-  const c = cobros(b), pay = arr && b.total ? (c.falta ? `<span class="pay debe">Falta ${money(c.falta)}</span>` : '<span class="pay ok">Pagado</span>') : '';
-  return `<button type="button" class="res" data-id="${esc(b.id)}">
+  if(c.total) bits.push(money(c.total));
+  const pay = c.total ? (paid ? '<span class="pay ok">Pagado</span>' : `<span class="pay debe">Falta ${money(c.falta)}</span>`) : '';
+  const chk = c.total ? `<button type="button" class="chk" data-chk="${esc(b.id)}" aria-pressed="${paid}" aria-label="${paid?'Quitar el pago de':'Marcar como pagado:'} ${esc(b.nombre)}">✓</button>` : '';
+  return `<div class="res"><button type="button" class="res-main" data-id="${esc(b.id)}">
     <span class="when">${fmtShort(b.desde)}<small>al ${fmtShort(b.hasta)}</small></span>
-    <span class="who"><b>${esc(b.nombre)}</b><span>${esc(bits.join(' · '))}${pay}</span></span>
-    <span class="tag ${arr?'arr':'fam'}">${arr?'Arriendo':'Familia'}</span></button>`;
+    <span class="who"><b>${esc(b.nombre)}</b><span class="meta">${esc(bits.join(' · '))}</span>
+      <span class="tags"><span class="tag ${arr?'arr':'fam'}">${arr?'Arriendo':'Familia'}</span>${pay}</span></span></button>${chk}</div>`;
+}
+
+// Pagos rápidos: se guardan sin abrir el formulario de edición.
+async function pagar(b, f){
+  try { await store.patch(b.id, f); return true; }
+  catch(e){ toast(e.userMsg || 'No se pudo guardar. Inténtalo de nuevo.'); return false; }
+}
+async function togglePaid(b){
+  const paid = pagada(b);
+  if(!(b.total > 0)) return false;
+  if(paid && !b.pagado){ toast('El abono ya cubre el total. Para corregirlo, toca la reserva y luego Cambiar.'); return false; }
+  const ok = await pagar(b, { pagado: !paid });
+  if(ok) toast(paid ? 'Pago quitado' : 'Marcado como pagado');
+  return ok;
 }
 
 /* ---------- elegir fechas, igual que al reservar un alojamiento ---------- */
@@ -383,28 +442,40 @@ function openDetail(b){
   const n = nightsOf(b.desde,b.hasta), arr = b.tipo==='arriendo';
   let rows = `<dt>Llegada</dt><dd>${esc(fmtLong(b.desde))}</dd><dt>Salida</dt><dd>${esc(fmtLong(b.hasta))}</dd>
     <dt>Noches</dt><dd>${n}</dd><dt>Personas</dt><dd>${esc(b.personas || '—')}</dd>`;
-  if(arr){
-    const c = cobros(b), noche = precioNoche(b);
-    if(noche) rows += `<dt>Valor por noche</dt><dd>${money(noche)}</dd>`;
+  const c = cobros(b), paid = pagada(b), valor = arr ? precioNoche(b) : (b.aporte||0);
+  if(c.total){
+    if(valor) rows += `<dt>${arr?'Valor por noche':'Aporte familiar'}</dt><dd>${money(valor)}</dd>`;
     if(b.aseo) rows += `<dt>Aseo (aparte)</dt><dd>${money(b.aseo)}</dd>`;
-    rows += `<dt>Total</dt><dd>${money(b.total)}</dd>`;
-    if(c.abono) rows += `<dt>Abono</dt><dd>${money(c.abono)}</dd>`;
-    rows += `<dt>Estado</dt><dd>${c.falta ? `Falta pagar ${money(c.falta)}` : 'Pagado completo'}</dd>`;
-    if(b.por) rows += `<dt>Lo consiguió</dt><dd>${esc(b.por)}</dd>`;
+    rows += `<dt>Total</dt><dd>${money(c.total)}</dd>`;
   }
+  if(arr && b.por) rows += `<dt>Lo consiguió</dt><dd>${esc(b.por)}</dd>`;
   if(b.notas) rows += `<dt>Notas</dt><dd>${esc(b.notas)}</dd>`;
+  const pct = c.total ? Math.round(c.cobrado / c.total * 100) : 0;
+  const pago = c.total ? `<div class="paybox">
+      <div class="paytop"><div><small>Total</small><b>${money(c.total)}</b></div>
+        <div class="ok"><small>Pagado</small><b>${money(c.cobrado)}</b></div>
+        <div class="${c.falta?'f':'ok'}"><small>Falta</small><b>${money(c.falta)}</b></div></div>
+      <div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+      ${c.falta ? `<div class="addabono"><input id="aExtra" type="text" inputmode="numeric" placeholder="Nuevo abono $0" aria-label="Monto del nuevo abono">
+        <button type="button" data-act="addabono" data-id="${esc(b.id)}">Agregar abono</button></div>` : ''}
+      <button type="button" class="paybtn" data-act="togglepaid" data-id="${esc(b.id)}" aria-pressed="${paid}">✓ ${paid ? 'Pagado completo' : 'Marcar como pagado completo'}</button>
+    </div>` : `<div class="paybox"><p>Sin cobro anotado.${arr ? '' : ` La familia paga ${money(FAMILIA.aporte)} por ir más ${money(FAMILIA.aseo)} de aseo.`}</p>
+      <button type="button" class="btn" data-act="edit" data-id="${esc(b.id)}">Anotar cobro</button></div>`;
   openSheet(`<div class="sheet-top"><div><span class="tag ${arr?'arr':'fam'}">${arr?'Arriendo':'Familia'}</span>
       <h2 id="sheetTitle" style="margin-top:8px">${esc(b.nombre)}</h2></div>
       <button class="round" type="button" data-act="close" aria-label="Cerrar">×</button></div>
+    ${pago}
     <dl>${rows}</dl>
     <div class="actions" id="detActions"><button class="btn" type="button" data-act="edit" data-id="${esc(b.id)}">Cambiar</button>
       <button class="btn danger" type="button" data-act="askdel" data-id="${esc(b.id)}">Borrar</button></div>`);
 }
 
 function openForm(b){
-  draft = { id:null, tipo:'familia', nombre:'', personas:2, total:0, noche:0, aseo:0, abono:0, por:'', pagado:false, notas:'', ...b };
-  if(!draft.noche) draft.noche = precioNoche(draft);
+  draft = { id:null, tipo:'familia', nombre:'', personas:2, total:0, noche:0, aporte:0, aseo:0, abono:0, por:'', pagado:false, notas:'', ...b };
   const a = draft.tipo==='arriendo';
+  // "valor" es lo que se escribe en el primer campo: valor por noche (arriendo) o aporte de la familia.
+  draft.valor = a ? (draft.noche || precioNoche(draft)) : (draft.aporte || (draft.total ? 0 : FAMILIA.aporte));
+  if(!a && !draft.total && !draft.aseo) draft.aseo = FAMILIA.aseo;
   openSheet(`<div class="sheet-top"><div><h2 id="sheetTitle">${draft.id?'Cambiar reserva':'Nueva reserva'}</h2><p id="fResumen"></p></div>
       <button class="round" type="button" data-act="close" aria-label="Cerrar">×</button></div>
     <div class="types" role="radiogroup" aria-label="Tipo de reserva">
@@ -421,12 +492,12 @@ function openForm(b){
     </div>
     <div id="fMoney" style="display:flex;flex-direction:column;gap:16px">
       <div class="two">
-        <label class="field"><span>Valor por noche</span><input id="fNoche" type="text" inputmode="numeric" placeholder="$120.000" value="${draft.noche?money(draft.noche):''}"></label>
+        <label class="field"><span id="fValorLbl">Valor por noche</span><input id="fNoche" type="text" inputmode="numeric" placeholder="$120.000" value="${draft.valor?money(draft.valor):''}"></label>
         <label class="field"><span>Aseo <em>(aparte)</em></span><input id="fAseo" type="text" inputmode="numeric" placeholder="$0" value="${draft.aseo?money(draft.aseo):''}"></label>
       </div>
       <label class="field"><span>Abono recibido <em>(se descuenta del total)</em></span><input id="fAbono" type="text" inputmode="numeric" placeholder="$0" value="${draft.abono?money(draft.abono):''}"></label>
       <div class="calc" id="fCalc"></div>
-      <label class="field"><span>¿Quién consiguió el arriendo? <em>(opcional)</em></span><input id="fPor" type="text" maxlength="40" autocomplete="off" value="${esc(draft.por)}"></label>
+      <label class="field" id="fPorWrap"><span>¿Quién consiguió el arriendo? <em>(opcional)</em></span><input id="fPor" type="text" maxlength="40" autocomplete="off" value="${esc(draft.por)}"></label>
       <label class="check"><input id="fPagado" type="checkbox" ${draft.pagado?'checked':''}>Ya pagó todo lo que faltaba</label>
     </div>
     <label class="field"><span>Notas <em>(opcional)</em></span><textarea id="fNotas" rows="2" maxlength="400">${esc(draft.notas)}</textarea></label>
@@ -438,19 +509,29 @@ function syncForm(){
   if(!draft) return;
   draft.tipo = $('#fArr').checked ? 'arriendo' : 'familia';
   draft.desde = $('#fDesde').value; draft.hasta = $('#fHasta').value;
-  draft.noche = digits($('#fNoche').value); draft.aseo = digits($('#fAseo').value); draft.abono = digits($('#fAbono').value);
+  draft.valor = digits($('#fNoche').value); draft.aseo = digits($('#fAseo').value); draft.abono = digits($('#fAbono').value);
   const a = draft.tipo==='arriendo', ok = draft.desde && draft.hasta && draft.hasta > draft.desde;
   const n = ok ? nightsOf(draft.desde,draft.hasta) : 0;
   $('#fNombreLbl').textContent = a ? 'Nombre de quien arrienda' : '¿Quién de la familia va?';
-  $('#fMoney').hidden = !a; $('#fMoney').style.display = a ? 'flex' : 'none';
+  $('#fValorLbl').textContent = a ? 'Valor por noche' : 'Aporte familiar';
+  $('#fNoche').placeholder = a ? '$120.000' : '$50.000';
+  $('#fPorWrap').hidden = !a;
   $('#fResumen').textContent = ok ? `${fmtShort(draft.desde)} al ${fmtShort(draft.hasta)} · ${plural(n,'noche','noches')}` : 'Revisa las fechas';
-  draft.total = ok ? n * draft.noche + draft.aseo : 0;
+  draft.total = a ? (ok ? n * draft.valor + draft.aseo : 0) : draft.valor + draft.aseo;
   const pagoTodo = $('#fPagado').checked, falta = Math.max(0, draft.total - draft.abono);
-  $('#fCalc').textContent = !draft.noche ? 'Escribe cuánto cuesta cada noche, por ejemplo 120.000. El total se calcula solo.'
-    : !ok ? '' : `${plural(n,'noche','noches')} × ${money(draft.noche)} = ${money(n*draft.noche)}\n`
-      + (draft.aseo ? `+ aseo ${money(draft.aseo)}\n` : '')
-      + `Total ${money(draft.total)}` + (draft.abono ? `, menos abono ${money(draft.abono)}` : '') + '\n'
-      + (pagoTodo || !falta ? 'Pagado completo.' : `Falta pagar ${money(falta)}.`);
+  let txt;
+  if(a && !ok) txt = '';
+  else if(!draft.total) txt = a ? 'Escribe cuánto cuesta cada noche, por ejemplo 120.000. El total se calcula solo.' : 'Sin cobro para esta estadía.';
+  else {
+    const l = [];
+    if(a) l.push(`${plural(n,'noche','noches')} × ${money(draft.valor)} = ${money(n*draft.valor)}`);
+    else if(draft.valor) l.push(`Aporte familiar ${money(draft.valor)}`);
+    if(draft.aseo) l.push(`+ aseo ${money(draft.aseo)}`);
+    l.push(`Total ${money(draft.total)}` + (draft.abono ? `, menos abono ${money(draft.abono)}` : ''));
+    l.push(pagoTodo || !falta ? 'Pagado completo.' : `Falta pagar ${money(falta)}.`);
+    txt = l.join('\n');
+  }
+  $('#fCalc').textContent = txt;
 }
 async function saveForm(){
   syncForm();
@@ -461,11 +542,11 @@ async function saveForm(){
   const c = clashWith(draft.desde,draft.hasta,draft.id);
   if(c) return err(`Esas fechas se cruzan con la reserva de ${c.nombre} (${fmtShort(c.desde)} al ${fmtShort(c.hasta)}).`);
   const a = draft.tipo==='arriendo';
-  if(a && draft.abono > draft.total) return err('El abono no puede ser mayor que el total.');
+  if(draft.abono > draft.total) return err('El abono no puede ser mayor que el total.');
   const b = { id: draft.id || 'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
     tipo: draft.tipo, nombre, personas: draft.personas, desde: draft.desde, hasta: draft.hasta,
-    noche: a ? draft.noche : 0, total: a ? draft.total : 0, aseo: a ? draft.aseo : 0, abono: a ? draft.abono : 0, por: a ? $('#fPor').value.trim() : '',
-    pagado: a && $('#fPagado').checked, notas: $('#fNotas').value.trim(), creado: draft.creado || new Date().toISOString() };
+    noche: a ? draft.valor : 0, aporte: a ? 0 : draft.valor, total: draft.total, aseo: draft.aseo, abono: draft.abono, por: a ? $('#fPor').value.trim() : '',
+    pagado: draft.total > 0 && $('#fPagado').checked, notas: $('#fNotas').value.trim(), creado: draft.creado || new Date().toISOString() };
   $('#fSave').disabled = true;
   try { await store.save(b); const [y,m] = b.desde.split('-').map(Number); view = { y, m:m-1 }; closeSheet(); toast('Reserva guardada'); }
   catch(e){ $('#fSave').disabled = false; err(e.userMsg || 'No se pudo guardar. Inténtalo de nuevo.'); }
@@ -476,7 +557,12 @@ function toast(msg){ const t = $('#toast'); t.textContent = msg; t.hidden = fals
 
 /* ---------- eventos ---------- */
 $('#months').addEventListener('click', e => { const b = e.target.closest('.day'); if(b) clickDay(b.dataset.d); });
-document.addEventListener('click', e => { const r = e.target.closest('.res'); if(r){ const b = reservas.find(x => x.id===r.dataset.id); if(b) openDetail(b); } });
+document.addEventListener('click', async e => {
+  const k = e.target.closest('.chk');
+  if(k){ const b = reservas.find(x => x.id===k.dataset.chk); if(b){ k.disabled = true; await togglePaid(b); k.disabled = false; } return; }
+  const r = e.target.closest('.res-main');
+  if(r){ const b = reservas.find(x => x.id===r.dataset.id); if(b) openDetail(b); }
+});
 $('#clearSel').addEventListener('click', () => { sel = { start:null, end:null }; render(); });
 const shift = n => { const d = new Date(Date.UTC(view.y, view.m+n, 1)); view = { y:d.getUTCFullYear(), m:d.getUTCMonth() }; render(); };
 $('#prev').addEventListener('click', () => shift(-1));
@@ -485,7 +571,13 @@ $('#goToday').addEventListener('click', () => { view = { y:now.getFullYear(), m:
 $('#overlay').addEventListener('click', e => { if(e.target.id==='overlay') closeSheet(); });
 document.addEventListener('keydown', e => { if(e.key==='Escape' && !$('#overlay').hidden) closeSheet(); });
 $('#sheet').addEventListener('input', e => {
-  if(e.target.id==='fNoche' || e.target.id==='fAseo' || e.target.id==='fAbono'){ const n = digits(e.target.value); e.target.value = n ? money(n) : ''; }
+  if(e.target.name==='tipo'){
+    // Al elegir Familia se proponen los valores base (editables); al volver a Arriendo se quitan si no se tocaron.
+    const f = $('#fNoche'), s = $('#fAseo');
+    if(e.target.id==='fFam'){ if(!digits(f.value)) f.value = money(FAMILIA.aporte); if(!digits(s.value)) s.value = money(FAMILIA.aseo); }
+    else if(digits(f.value)===FAMILIA.aporte && digits(s.value)===FAMILIA.aseo){ f.value = ''; s.value = ''; }
+  }
+  if(['fNoche','fAseo','fAbono','aExtra'].includes(e.target.id)){ const n = digits(e.target.value); e.target.value = n ? money(n) : ''; }
   syncForm();
 });
 $('#sheet').addEventListener('click', async e => {
@@ -495,6 +587,16 @@ $('#sheet').addEventListener('click', async e => {
   else if(act==='less' || act==='more'){ draft.personas = Math.min(30, Math.max(1, draft.personas + (act==='more'?1:-1))); $('#fPers').textContent = draft.personas; }
   else if(act==='save') saveForm();
   else if(act==='edit' && b) openForm(b);
+  else if(act==='addabono' && b){
+    const c = cobros(b), extra = digits($('#aExtra').value);
+    if(!extra) return toast('Escribe cuánto abonó.');
+    if(extra > c.falta) return toast(`Solo faltan ${money(c.falta)}.`);
+    const abono = c.abono + extra, f = abono >= c.total ? { abono, pagado:true } : { abono };
+    t.disabled = true;
+    if(await pagar(b, f)){ toast(f.pagado ? 'Abono anotado. Quedó pagado completo.' : 'Abono anotado'); openDetail(reservas.find(x => x.id===b.id) || b); }
+    else t.disabled = false;
+  }
+  else if(act==='togglepaid' && b){ t.disabled = true; if(await togglePaid(b)) openDetail(reservas.find(x => x.id===b.id) || b); else t.disabled = false; }
   else if(act==='askdel' && b) $('#detActions').innerHTML = `<div style="flex:1 1 100%;font-weight:700">¿Borrar esta reserva?</div>
     <button class="btn ghost" type="button" data-act="close">No, dejarla</button><button class="btn danger" type="button" data-act="del" data-id="${esc(b.id)}">Sí, borrar</button>`;
   else if(act==='del' && b){ try { await store.remove(b.id); closeSheet(); toast('Reserva borrada'); } catch(err){ toast('No se pudo borrar. Inténtalo de nuevo.'); } }
