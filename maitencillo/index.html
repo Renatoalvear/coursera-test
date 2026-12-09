@@ -97,8 +97,10 @@ button.stat .ver{display:block;margin-top:4px;font-size:12px;font-weight:700;col
 .pay{display:inline-block;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;white-space:nowrap}
 .stat .sub{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--muted);line-height:1.3}
 .grp{font-weight:700;font-size:15px;color:var(--muted);margin:6px 2px 0}
-.chk{flex:0 0 auto;width:46px;height:46px;margin-right:12px;border-radius:50%;border:2px solid var(--line);background:var(--surface);color:var(--muted);font-size:22px;line-height:1;font-weight:700}
+.chk{flex:0 0 auto;width:76px;margin-right:12px;padding:8px 4px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;font:inherit;font-weight:700;font-size:13px;line-height:1.15;text-align:center}
+.chk i{font-style:normal;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid var(--muted);color:transparent;font-size:17px;line-height:1}
 .chk[aria-pressed="true"]{background:var(--fam);border-color:var(--fam);color:var(--fam-ink)}
+.chk[aria-pressed="true"] i{border-color:var(--fam-ink);color:var(--fam-ink)}
 .chk:disabled{opacity:.5}
 .paybox{border:1.5px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px}
 .paytop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -374,16 +376,16 @@ function render(){
   $('#pagosPend').innerHTML = pend.length ? pendHTML(pend) : '<div class="empty">Todo al día: no falta cobrar nada.</div>';
   $('#pagosOkWrap').hidden = !okk.length;
   $('#pagosOkSum').textContent = `Ya pagaron (${okk.length})`;
-  $('#pagosOk').innerHTML = okk.map(rowHTML).join('');
+  $('#pagosOk').innerHTML = okk.map(b => rowHTML(b)).join('');
 
   // listas
   const sorted = [...reservas].sort((a,b) => a.desde.localeCompare(b.desde));
   const up = sorted.filter(b => b.hasta >= TODAY), past = sorted.filter(b => b.hasta < TODAY).reverse();
   $('#upcoming').innerHTML = !loaded ? `<div class="empty">${esc(loadMsg)}</div>`
-    : up.length ? up.map(rowHTML).join('')
+    : up.length ? up.map(b => rowHTML(b)).join('')
     : '<div class="empty">No hay reservas próximas. Toca un día en el calendario para anotar la primera.</div>';
   $('#pastWrap').hidden = !past.length;
-  $('#past').innerHTML = past.map(rowHTML).join('');
+  $('#past').innerHTML = past.map(b => rowHTML(b)).join('');
 }
 function rowHTML(b, conCobrado){
   const n = nightsOf(b.desde,b.hasta), arr = b.tipo==='arriendo', c = cobros(b), paid = pagada(b);
@@ -392,7 +394,7 @@ function rowHTML(b, conCobrado){
   if(c.total) bits.push(money(c.total));
   if(conCobrado) bits.push('Cobrado ' + money(c.cobrado));
   const pay = c.total ? (paid ? '<span class="pay ok">Pagado</span>' : `<span class="pay debe">Falta ${money(c.falta)}</span>`) : '';
-  const chk = c.total ? `<button type="button" class="chk" data-chk="${esc(b.id)}" aria-pressed="${paid}" aria-label="${paid?'Quitar el pago de':'Marcar como pagado:'} ${esc(b.nombre)}">✓</button>` : '';
+  const chk = c.total ? `<button type="button" class="chk" data-chk="${esc(b.id)}" aria-pressed="${paid}" aria-label="${paid?'Quitar el pago de':'Marcar como pagado:'} ${esc(b.nombre)}"><i>✓</i>${paid?'Pagado':'Marcar pagado'}</button>` : '';
   return `<div class="res"><button type="button" class="res-main" data-id="${esc(b.id)}">
     <span class="when">${fmtShort(b.desde)}<small>al ${fmtShort(b.hasta)}</small></span>
     <span class="who"><b>${esc(b.nombre)}</b><span class="meta">${esc(bits.join(' · '))}</span>
